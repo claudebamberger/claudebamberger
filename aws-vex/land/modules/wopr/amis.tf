@@ -35,6 +35,7 @@ variable "AMI_Ubuntu_LTS22_arm64" {
 
 data "aws_ami" "ubuntu" {
   # La dernière version OK
+  # TODO:passer en 2604LTS
   most_recent = true
   owners = ["099720109477"] # Canonical
   filter {

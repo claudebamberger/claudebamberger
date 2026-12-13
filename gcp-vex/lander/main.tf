@@ -80,7 +80,8 @@ resource "google_compute_instance" "woprPub" {
     initialize_params {
       #image = "debian-cloud/debian-11"
       #image = "ubuntu-os-cloud/ubuntu-2204-lts"
-      image = "ubuntu-os-cloud/ubuntu-minimal-2404-lts-amd64" 
+      #image = "ubuntu-os-cloud/ubuntu-minimal-2404-lts-amd64" 
+      image = "ubuntu-os-cloud/ubuntu-minimal-2604-lts-amd64" 
       #https://gmusumeci.medium.com/how-to-deploy-an-ubuntu-linux-vm-instance-in-gcp-using-terraform-b94d0ed3a3a4
     }
   }
@@ -131,7 +132,7 @@ resource "google_compute_instance" "woprPriv" {
   boot_disk {
     initialize_params {
       # image = "ubuntu-os-cloud/ubuntu-2204-lts"
-      image = "ubuntu-os-cloud/ubuntu-minimal-2404-lts-amd64"
+      image = "ubuntu-os-cloud/ubuntu-minimal-2604-lts-amd64"
     }
   }
   network_interface {
@@ -158,6 +159,7 @@ resource "google_compute_instance" "woprPriv" {
       private_key         = file(var.GCP_PRIVATE_KEY_PATH)
       timeout             = "60s"
     }
+    # si le mount /wopr4 n'a pas marche, mkdir /wopr4 puis mount /dev/sdb /wopr4 (et ajuster manuellement /etc/fstab)
     inline = [
       "sudo echo $(date)> /tmp/provisioner",
       "sudo sh -c 'echo Acquire::http::proxy http://wopr-pub:8888/; > /etc/apt/apt.conf.d/60tinyproxy.conf'",
