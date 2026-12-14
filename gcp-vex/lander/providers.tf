@@ -12,7 +12,8 @@ terraform {
       # 5.14 -> 6.28 (2025-04)
       # 6.28 -> 7.28 (2026-04)
       # version = ">=6.28, <7.0"
-      version = ">=7.28, <8.0"
+      # version = ">=7.28, <8.0"
+      version = ">=8.12, <9.0"
     }
     # aussi module vpc dans main.tf module vpc
     # source = "terraform-google-modules/network/google"

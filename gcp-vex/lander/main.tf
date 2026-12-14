@@ -25,7 +25,7 @@ module "vpc" {
   source = "terraform-google-modules/network/google"
   #version = "~> 7.2"
   #version = "~> 9.0"
-  version = "~> 18.1"
+  version = "~> 18.4"
 
   project_id   = var.GCP_PROJECT_ID
   network_name = "wopr-vpc-${var.GCP_ENV}"
@@ -109,9 +109,10 @@ resource "google_compute_instance" "woprPub" {
     inline = [
       "ssh-agent && ssh-add -L",
       "sudo bash -c 'export DEBIAN_FRONTEND=noninteractive && apt -yq update && apt -yq upgrade'",
-      "sudo bash -c 'export DEBIAN_FRONTEND=noninteractive && apt -yq install cowsay zip unzip net-tools inetutils-ping dnsutils vim ufw cron ansible neofetch'",
+      "sudo bash -c 'export DEBIAN_FRONTEND=noninteractive && apt -yq install zip unzip byobu net-tools inetutils-ping dnsutils vim ufw cron'",
       "sudo apt -yq install tinyproxy",
-      "sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf | sed \"s/\\#Allow 192\\.168\\.0\\.0\\/16/Allow ${var.GCP_LANDER_SUBNET_PRIVATE}/g\" > /etc/tinyproxy/tinyproxy.conf.tmp'",
+      "sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf > /etc/tinyproxy/tinyproxy.conf.orig'",
+      "sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf | sed \"s/\\#Allow 192\\.168\\.0\\.0\\/16/Allow wopr-priv/g\" > /etc/tinyproxy/tinyproxy.conf.tmp'",
       "sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf.tmp | sed \"s/\\#Allow 10\\.0\\.0\\.0\\/8/#Allow 10.0.0.0\\/8/g\" > /etc/tinyproxy/tinyproxy.conf'",
       "sudo rm /etc/tinyproxy/tinyproxy.conf.tmp",
       "sudo chown tinyproxy:tinyproxy /var/log/tinyproxy",
@@ -132,6 +133,7 @@ resource "google_compute_instance" "woprPriv" {
   boot_disk {
     initialize_params {
       # image = "ubuntu-os-cloud/ubuntu-2204-lts"
+      # image = "ubuntu-os-cloud/ubuntu-minimal-2404-lts-amd64"
       image = "ubuntu-os-cloud/ubuntu-minimal-2604-lts-amd64"
     }
   }
@@ -160,15 +162,19 @@ resource "google_compute_instance" "woprPriv" {
       timeout             = "60s"
     }
     # si le mount /wopr4 n'a pas marche, mkdir /wopr4 puis mount /dev/sdb /wopr4 (et ajuster manuellement /etc/fstab)
+    # NB: l'escape est OK dans 60tinyproxy, le résultat doit être Acquire::http::proxy "http://wopr-pub:8888/";
     inline = [
       "sudo echo $(date)> /tmp/provisioner",
-      "sudo sh -c 'echo Acquire::http::proxy http://wopr-pub:8888/; > /etc/apt/apt.conf.d/60tinyproxy.conf'",
-      "timeout 300 sh -c 'export http_proxy=http://wopr-pub:8888; curl aws.com; while [ $? != 0 ]; do sleep 30; curl aws.com; done '",
-      "sudo apt-get update && sudo apt-get full-upgrade -y",
-      "sudo apt-get install -y byobu language-pack-en-base git cowsay zip unzip net-tools inetutils-ping dnsutils vim ufw cron ansible ansible-lint neofetch ",
+      "sudo sh -c 'echo Acquire::http::proxy \\\"http://wopr-pub:8888/\\\"\\; > /etc/apt/apt.conf.d/60tinyproxy.conf'",
+      "timeout 300 sh -c 'export http_proxy=http://wopr-pub:8888; curl aws.com; while [ $? != 0 ]; do sleep 30; curl aws.com; done; echo aws.com reached; sleep 30 '",
+      "sudo bash -c 'export DEBIAN_FRONTEND=noninteractive && apt-get update && sudo apt-get full-upgrade -y'",
+      "sudo bash -c 'export DEBIAN_FRONTEND=noninteractive && apt-get install -y language-pack-en-base git cowsay zip unzip byobu net-tools inetutils-ping dnsutils vim ufw cron ansible ansible-lint'",
       "sudo sh -c 'echo export http_proxy=http://wopr-pub:8888 >> /etc/profile'",
+      "sudo mkdir /wopr4",
       "sudo mount /dev/sdb /wopr4",
-      "sudo grep 'wopr4' /etc/fstab; if [ $? != 0 ]; then sudo echo $(blkid /dev/sdb|grep 'LABEL=.wopr-data'|col3) /wopr4 ext4 defaults,nofail 0 1 > /tmp/prepfstab; sudo sh -c 'cat /tmp/prepfstab >> /etc/fstab' ; fi",
+      "sudo grep 'wopr4' /etc/fstab; if [ $? != 0 ]; then sudo echo $(blkid /dev/sdb|grep 'LABEL=.wopr-data'|col3) /wopr4 ext4 defaults,nofail 0 1 > /tmp/prepfstab",
+      "sudo sh -c 'cat /tmp/prepfstab ; cat /tmp/prepfstab >> /etc/fstab' ; fi",
+      "sudo systemctl daemon-reload",
       "sudo mount -a",
       "sudo sh -c 'if [ ! -L /root/data ]; then ln -s /wopr4/root /root/data; fi'",
       "sudo sh -c 'if [ ! -L /home/ubuntu/data ]; then ln -s /wopr4/ubuntu /home/ubuntu/data; fi'",

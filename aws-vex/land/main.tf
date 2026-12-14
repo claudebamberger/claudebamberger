@@ -69,8 +69,11 @@ module "woprPub" {
   cloud_init_addon   = <<EOT
 sudo hostnamectl hostname wopr4.aws.${var.AWS_MYDOMAIN}
 sudo sh -c 'echo "ansible ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-ansible'
+sudo apt-get update && sudo apt-get full-upgrade -y
+sudo apt-get install -y language-pack-en-base git cowsay zip unzip byobu net-tools inetutils-ping dnsutils vim ufw cron
 sudo apt-get install -y tinyproxy
-sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf | sed "s/\#Allow 192\.168\.0\.0\/16/Allow wopr2.local.aws.${var.AWS_MYDOMAIN}/g" > /etc/tinyproxy/tinyproxy.conf.tmp'
+sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf > /etc/tinyproxy/tinyproxy.conf.orig'
+sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf | sed "s/\#Allow 192\.168\.0\.0\/16/Allow wopr2.local.${var.AWS_ENV == "prod" ? "":"${var.AWS_ENV}."}aws.${var.AWS_MYDOMAIN}/g" > /etc/tinyproxy/tinyproxy.conf.tmp'
 sudo sh -c 'cat /etc/tinyproxy/tinyproxy.conf.tmp | sed "s/\#Allow 10\.0\.0\.0\/8/#Allow 10.0.0.0\/8/g" > /etc/tinyproxy/tinyproxy.conf'
 sudo rm /etc/tinyproxy/tinyproxy.conf.tmp
 sudo chown tinyproxy:tinyproxy /var/log/tinyproxy
@@ -119,9 +122,9 @@ module "woprPriv" {
   cloud_init_addon   = <<EOT
 sudo hostnamectl hostname wopr2.local.aws.${var.AWS_MYDOMAIN}
 sudo sh -c 'echo "Acquire::http::proxy \"http://${module.woprPub.wopr4_internal_ip}:8888/\";" > /etc/apt/apt.conf.d/60tinyproxy.conf'
-timeout 300 sh -c 'export http_proxy=http://${module.woprPub.wopr4_internal_ip}:8888; curl aws.com; while [ $? != 0 ]; do sleep 30; curl aws.com; done '
+timeout 300 sh -c 'export http_proxy=http://${module.woprPub.wopr4_internal_ip}:8888; curl aws.com; while [ $? != 0 ]; do sleep 30; curl aws.com; done; echo aws.com reached; sleep 30  '
 sudo apt-get update && sudo apt-get full-upgrade -y
-sudo apt-get install -y byobu language-pack-en-base git cowsay zip unzip net-tools inetutils-ping dnsutils vim ufw cron ansible ansible-lint neofetch
+sudo apt-get install -y language-pack-en-base git cowsay zip unzip byobu net-tools inetutils-ping dnsutils vim ufw cron ansible ansible-lint
 sudo sh -c 'echo "export http_proxy=http://${module.woprPub.wopr4_internal_ip}:8888" >> /etc/profile'
 sudo mount /dev/xvdm /wopr4
 grep "\/wopr4" /etc/fstab 
