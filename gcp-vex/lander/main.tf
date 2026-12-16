@@ -97,7 +97,6 @@ resource "google_compute_instance" "woprPub" {
     ssh-keys       = "ansible:${file(var.GCP_PUBLIC_KEY_PATH)}\nmex:${file(var.GCP_PUBLIC_KEY_PATH)}"
   }
   provisioner "remote-exec" {
-    # TODO: risque de ne pas marcher, il faut mettre ansible sudoer
     connection {
       # user is added to sudoers (good)
       host        = google_compute_address.admin_public_ip.address
@@ -144,8 +143,6 @@ resource "google_compute_instance" "woprPriv" {
     enable-oslogin = false
     ssh-keys       = "ansible:${file(var.GCP_PUBLIC_KEY_PATH)}\nmex:${file(var.GCP_PUBLIC_KEY_PATH)}"
   }
-  # TODO: risque de ne pas marcher
-  # TODO: verifier le bon acces via proxy
   # "sudo echo 'ansible ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ansible",
   # "sudo chown -R ansible:operator /wopr4/ansible",
   provisioner "remote-exec" {
